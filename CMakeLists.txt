@@ -44,6 +44,7 @@ target_link_libraries(blink
     pico_stdlib
     pico_status_led
     hardware_adc
+    pico_bootrom
 )
 
 if (PICO_CYW43_SUPPORTED)
