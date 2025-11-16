@@ -26,27 +26,29 @@ int main() {
     adc_gpio_init(HALL_SENSOR_RIGHT_PIN);
     status_led_init();
 
-    while (true) {        
+    while (true) {     
+        static uint count = 0; // for debugging
+
         float angle = atanf((float)get_hall_value(HALL_SENSOR_RIGHT_CHANNEL) / (float)get_hall_value(HALL_SENSOR_TOP_CHANNEL));
         static float prev_angle = 0.0f; // initialized to zero only the first time becasue thatis how static variable work
         float angle_diff = angle - prev_angle;
-        static int half_revolutions = 0; // Number of times the angle value has cycled from -PI/2 to PI/2 (because of how arctans work)
+        static int half_revolutions = 0; // Number of times the angle value has crossed from +-PI/2 to -+PI/2 (because of how arctans work)
 
-        if (prev_angle < 0 != angle < 0 && fabsf(angle_diff) > 2.0) { //fabsf --> abs(float)...2.0 is an arbitrary number less than PI
+        if (prev_angle < 0 != angle < 0 && fabsf(angle_diff) > 2.0f) { //fabsf --> abs(float)...2.0 is an arbitrary number less than PI
             half_revolutions = half_revolutions + (angle_diff < 0 ? 1 : -1);
             printf("HR: %d \n", half_revolutions);
         } 
 
-        float rotation = ((angle / M_PI_2) + (float)half_revolutions) / 2; //The net number of rotations the wheel has made. (2 rotations CCW => ~-2.0)
+        //float rotation = ((angle / M_PI_2) + (float)half_revolutions) / 2; //The net number of rotations the wheel has made. (2 rotations CCW => ~-2.0)
+        float rotation = ((angle / M_PI_2) + 2.0f * (float)half_revolutions) / 4.0f; //The net number of rotations the wheel has made. (2 rotations CCW => ~-2.0)
         
-        /*
-        printf("T: %d \n", get_hall_value(HALL_SENSOR_TOP_CHANNEL));
-        printf("R: %d \n", get_hall_value(HALL_SENSOR_RIGHT_CHANNEL));
-        printf("ANGLE %f \n", angle);
-        printf("... \n");
-        */
+        // ALWAYS-SENT PRINT STATEMENTS:
+        if (count == 0) {
+            printf("ROT %f \n", rotation);
+        }
 
         prev_angle = angle;
+        count = (count + 1) % 10; // for debugging
 
         // Blinking to make sure program is stil alive 🤩
         colored_status_led_set_on_with_color(
