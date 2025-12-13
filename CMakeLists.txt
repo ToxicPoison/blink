@@ -37,7 +37,6 @@ pico_sdk_init()
 
 add_executable(blink
     blink.c
-    usb_descriptors.c
     )
 
 # pull in common dependencies

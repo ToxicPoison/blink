@@ -20,7 +20,6 @@ int get_hall_value(uint channel) {
 
 int main() {
     //initialize everything
-    stdio_init_all();
     adc_init();
     adc_gpio_init(HALL_SENSOR_TOP_PIN);
     adc_gpio_init(HALL_SENSOR_RIGHT_PIN);
@@ -36,31 +35,27 @@ int main() {
 
         if (prev_angle < 0 != angle < 0 && fabsf(angle_diff) > 2.0f) { //fabsf --> abs(float)...2.0 is an arbitrary number less than PI
             half_revolutions = half_revolutions + (angle_diff < 0 ? 1 : -1);
-            printf("HR: %d \n", half_revolutions);
         } 
 
         //float rotation = ((angle / M_PI_2) + (float)half_revolutions) / 2; //The net number of rotations the wheel has made. (2 rotations CCW => ~-2.0)
         float rotation = ((angle / M_PI_2) + 2.0f * (float)half_revolutions) / 4.0f; //The net number of rotations the wheel has made. (2 rotations CCW => ~-2.0)
         
-        // ALWAYS-SENT PRINT STATEMENTS:
-        if (count == 0) {
-            printf("ROT %f \n", rotation);
-        }
-
         prev_angle = angle;
-        count = (count + 1) % 10; // for debugging
-
-        // Blinking to make sure program is stil alive 🤩
-        colored_status_led_set_on_with_color(
-            PICO_COLORED_STATUS_LED_COLOR_FROM_WRGB(0, 0, MAX(get_hall_value(HALL_SENSOR_TOP_CHANNEL) / 100, 0), MAX(-get_hall_value(HALL_SENSOR_TOP_CHANNEL) / 100, 0))
-        );
-        sleep_ms(DELAY);
-        colored_status_led_set_state(false);
-        sleep_ms(2);
-
-        if (getchar_timeout_us(0) == 'q') {
-            reset_usb_boot(0, 0);
+        static uint last_blinked_ms = 0;
+        if (to_ms_since_boot(get_absolute_time()) - last_blinked_ms > 250)
+        {
+            if (!colored_status_led_get_state()) {
+                colored_status_led_set_on_with_color(
+                PICO_COLORED_STATUS_LED_COLOR_FROM_WRGB(0,0,15,0)
+                );
+            }
+            else {
+                colored_status_led_set_state(false);
+            }
+           
+            last_blinked_ms = to_ms_since_boot(get_absolute_time());
         }
+        
     }
     status_led_deinit();
 }
