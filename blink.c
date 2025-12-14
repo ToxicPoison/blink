@@ -27,7 +27,7 @@ uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_t
 
 // rotation may be any number. e.g., 1.0 means rotated 360 deg to CW, -2.0 means rotated 720 degrees CCW.
 static void hid_task(float rotation) {
-    const uint32_t interval_ms = 20;
+    const uint32_t interval_ms = 10;
     static uint32_t start_ms = 0;
     if (board_millis() - start_ms < interval_ms) { return; }
     start_ms += interval_ms;
