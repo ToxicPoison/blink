@@ -35,16 +35,26 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(blink
-    blink.c
-    )
+add_executable(blink)
+
+target_sources(blink PUBLIC
+    ${CMAKE_CURRENT_LIST_DIR}/blink.c
+    ${CMAKE_CURRENT_LIST_DIR}/usb_descriptors.c
+)
+
+# Make sure TinyUSB can find tusb_config.h
+target_include_directories(blink PUBLIC
+        ${CMAKE_CURRENT_LIST_DIR})
 
 # pull in common dependencies
-target_link_libraries(blink
+# In addition to pico_stdlib required for common PicoSDK functionality, add dependency on tinyusb_device
+# for TinyUSB device support and tinyusb_board for the additional board support library used by the example
+target_link_libraries(blink PUBLIC
     pico_stdlib
     pico_status_led
     hardware_adc
     pico_bootrom
+    pico_unique_id
     tinyusb_device
     tinyusb_board
 )
@@ -60,4 +70,4 @@ pico_add_extra_outputs(blink)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(blink 0)
-pico_enable_stdio_usb(blink 1)
+pico_enable_stdio_usb(blink 0)

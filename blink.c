@@ -6,6 +6,9 @@
 #include "pico/status_led.h"
 #include "hardware/gpio.h"
 #include "hardware/adc.h"
+#include "bsp/board_api.h"
+#include "tusb.h"
+#include "usb_descriptors.h"
 
 #define DELAY 20
 #define HALL_SENSOR_TOP_PIN         29
@@ -13,19 +16,57 @@
 #define HALL_SENSOR_RIGHT_PIN       28
 #define HALL_SENSOR_RIGHT_CHANNEL   2
 
-int get_hall_value(uint channel) {
+void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type, uint8_t const* buffer, uint16_t bufsize) {
+    (void) instance; (void) report_id; (void) report_type; (void) buffer; (void) bufsize;
+}
+
+uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type, uint8_t* buffer, uint16_t reqlen) {
+    (void) instance; (void) report_id; (void) report_type; (void) buffer; (void) reqlen;
+    return 0;
+}
+
+// rotation may be any number. e.g., 1.0 means rotated 360 deg to CW, -2.0 means rotated 720 degrees CCW.
+static void hid_task(float rotation) {
+    const uint32_t interval_ms = 10;
+    static uint32_t start_ms = 0;
+    if (board_millis() - start_ms < interval_ms) { return; }
+    start_ms += interval_ms;
+    if (tud_hid_ready()) {
+        float angle_rad = rotation * 2.0f * (float)M_PI;
+        int8_t x = (int8_t)(sinf(angle_rad) * 127.0f);
+        int8_t y = (int8_t)(cosf(angle_rad) * -127.0f);
+        // Report ID is 0 because we didn't use IDs in the descriptor
+        tud_hid_gamepad_report(
+            0, // u8 report_id
+            x, // i8 x
+            y, // i8 y
+            0, // i8 z
+            0, // i8 rz
+            0, // i8 rx
+            0, // i8 ry
+            0, // u8 hat
+            0  // u32 button mask
+        );
+    }
+}
+
+static int get_hall_value(uint channel) {
     adc_select_input(channel);
     return adc_read() - 2100;
 }
 
 int main() {
     //initialize everything
+    board_init();
     adc_init();
     adc_gpio_init(HALL_SENSOR_TOP_PIN);
     adc_gpio_init(HALL_SENSOR_RIGHT_PIN);
     status_led_init();
+    
+    // init device stack on configured roothub port
+    tud_init(BOARD_TUD_RHPORT);
 
-    while (true) {     
+    while (true) {
         static uint count = 0; // for debugging
 
         float angle = atanf((float)get_hall_value(HALL_SENSOR_RIGHT_CHANNEL) / (float)get_hall_value(HALL_SENSOR_TOP_CHANNEL));
@@ -55,7 +96,11 @@ int main() {
            
             last_blinked_ms = to_ms_since_boot(get_absolute_time());
         }
-        
+        // usb gamepad stuff
+        tud_task();
+        hid_task(rotation);
     }
     status_led_deinit();
 }
+
+
